@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>HTML → OFT Converter</title>
+<style>
+  :root {
+    --ink: #1d2230;
+    --paper: #fafaf8;
+    --line: #dcdcd4;
+    --accent: #2f5d50;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 48px 20px;
+  }
+  main { width: 100%; max-width: 640px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p.sub { color: #5c6070; margin: 0 0 32px; font-size: 14px; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+  .tab {
+    padding: 10px 16px; cursor: pointer; font-size: 14px; color: #5c6070;
+    border-bottom: 2px solid transparent; user-select: none;
+  }
+  .tab.active { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  input[type="text"], textarea, input[type="file"] {
+    width: 100%; border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 12px; font-size: 14px; font-family: inherit; background: white;
+  }
+  textarea { min-height: 220px; resize: vertical; font-family: ui-monospace, monospace; font-size: 12px; }
+  .field { margin-bottom: 16px; }
+  button {
+    background: var(--accent); color: white; border: none; border-radius: 8px;
+    padding: 11px 20px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  button:disabled { opacity: 0.5; cursor: default; }
+  #status { margin-top: 14px; font-size: 13px; }
+  #status.error { color: #b3372c; }
+  #status.ok { color: var(--accent); }
+  .drop {
+    border: 1.5px dashed var(--line); border-radius: 10px; padding: 24px;
+    text-align: center; font-size: 13px; color: #5c6070; margin-bottom: 16px;
+    background: white;
+  }
+  .drop.drag { border-color: var(--accent); background: #f0f5f3; }
+</style>
+</head>
+<body>
+<main>
+  <h1>HTML → OFT Converter</h1>
+  <p class="sub">Turn an HTML newsletter into a real Outlook template (.oft) — runs entirely on this machine.</p>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="upload">Upload a file</div>
+    <div class="tab" data-tab="paste">Paste HTML</div>
+  </div>
+
+  <div class="panel active" id="panel-upload">
+    <div class="drop" id="drop">Drag an .html file here, or click to choose one</div>
+    <input type="file" id="fileInput" accept=".html,.htm" style="display:none" />
+    <div class="field">
+      <label for="subjectFile">Subject (optional)</label>
+      <input type="text" id="subjectFile" placeholder="Newsletter subject line" />
+    </div>
+    <button id="convertFileBtn" disabled>Convert to .oft</button>
+  </div>
+
+  <div class="panel" id="panel-paste">
+    <div class="field">
+      <label for="htmlText">Paste your HTML</label>
+      <textarea id="htmlText" placeholder="<html>...</html>"></textarea>
+    </div>
+    <div class="field">
+      <label for="subjectText">Subject (optional)</label>
+      <input type="text" id="subjectText" placeholder="Newsletter subject line" />
+    </div>
+    <button id="convertTextBtn">Convert to .oft</button>
+  </div>
+
+  <div id="status"></div>
+</main>
+
+<script>
+  const tabs = document.querySelectorAll(".tab");
+  const panels = { upload: document.getElementById("panel-upload"), paste: document.getElementById("panel-paste") };
+  tabs.forEach(tab => tab.addEventListener("click", () => {
+    tabs.forEach(t => t.classList.remove("active"));
+    Object.values(panels).forEach(p => p.classList.remove("active"));
+    tab.classList.add("active");
+    panels[tab.dataset.tab].classList.add("active");
+  }));
+
+  const drop = document.getElementById("drop");
+  const fileInput = document.getElementById("fileInput");
+  const convertFileBtn = document.getElementById("convertFileBtn");
+  let chosenFile = null;
+
+  drop.addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", () => {
+    chosenFile = fileInput.files[0] || null;
+    updateDropLabel();
+  });
+  ["dragenter", "dragover"].forEach(evt =>
+    drop.addEventListener(evt, e => { e.preventDefault(); drop.classList.add("drag"); })
+  );
+  ["dragleave", "drop"].forEach(evt =>
+    drop.addEventListener(evt, e => { e.preventDefault(); drop.classList.remove("drag"); })
+  );
+  drop.addEventListener("drop", e => {
+    chosenFile = e.dataTransfer.files[0] || null;
+    updateDropLabel();
+  });
+  function updateDropLabel() {
+    drop.textContent = chosenFile ? `Selected: ${chosenFile.name}` : "Drag an .html file here, or click to choose one";
+    convertFileBtn.disabled = !chosenFile;
+  }
+
+  function setStatus(msg, cls) {
+    const el = document.getElementById("status");
+    el.textContent = msg;
+    el.className = cls || "";
+  }
+
+  function downloadBlob(blob, fallbackName) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fallbackName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  document.getElementById("convertFileBtn").addEventListener("click", async () => {
+    if (!chosenFile) return;
+    setStatus("Converting…");
+    const formData = new FormData();
+    formData.append("htmlFile", chosenFile);
+    formData.append("subject", document.getElementById("subjectFile").value);
+    try {
+      const res = await fetch("/convert-file", { method: "POST", body: formData });
+      if (!res.ok) throw new Error(await res.text());
+      const blob = await res.blob();
+      downloadBlob(blob, chosenFile.name.replace(/\.html?$/i, "") + ".oft");
+      setStatus("Done — check your downloads folder.", "ok");
+    } catch (err) {
+      setStatus("Conversion failed: " + err.message, "error");
+    }
+  });
+
+  document.getElementById("convertTextBtn").addEventListener("click", async () => {
+    const html = document.getElementById("htmlText").value;
+    if (!html.trim()) { setStatus("Paste some HTML first.", "error"); return; }
+    setStatus("Converting…");
+    try {
+      const res = await fetch("/convert-text", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ html, subject: document.getElementById("subjectText").value }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const blob = await res.blob();
+      downloadBlob(blob, "template.oft");
+      setStatus("Done — check your downloads folder.", "ok");
+    } catch (err) {
+      setStatus("Conversion failed: " + err.message, "error");
+    }
+  });
+</script>
+</body>
+</html>
