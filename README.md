@@ -17,8 +17,8 @@
 With Git and Node.js 24 installed, run the following commands.
 
 ```sh
-git clone https://github.com/saidMounaim/html-to-oft.git
-cd html-to-oft
+git clone https://github.com/saidMounaim/oftly.git
+cd oftly
 npm ci
 npm start
 ```
