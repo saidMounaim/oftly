@@ -2,91 +2,78 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>HTML → OFT Converter</title>
-<style>
-  :root {
-    --ink: #1d2230;
-    --paper: #fafaf8;
-    --line: #dcdcd4;
-    --accent: #2f5d50;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-    display: flex;
-    justify-content: center;
-    padding: 48px 20px;
-  }
-  main { width: 100%; max-width: 640px; }
-  h1 { font-size: 22px; margin: 0 0 6px; }
-  p.sub { color: #5c6070; margin: 0 0 32px; font-size: 14px; }
-  .tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
-  .tab {
-    padding: 10px 16px; cursor: pointer; font-size: 14px; color: #5c6070;
-    border-bottom: 2px solid transparent; user-select: none;
-  }
-  .tab.active { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
-  .panel { display: none; }
-  .panel.active { display: block; }
-  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
-  input[type="text"], textarea, input[type="file"] {
-    width: 100%; border: 1px solid var(--line); border-radius: 8px;
-    padding: 10px 12px; font-size: 14px; font-family: inherit; background: white;
-  }
-  textarea { min-height: 220px; resize: vertical; font-family: ui-monospace, monospace; font-size: 12px; }
-  .field { margin-bottom: 16px; }
-  button {
-    background: var(--accent); color: white; border: none; border-radius: 8px;
-    padding: 11px 20px; font-size: 14px; font-weight: 600; cursor: pointer;
-  }
-  button:disabled { opacity: 0.5; cursor: default; }
-  #status { margin-top: 14px; font-size: 13px; }
-  #status.error { color: #b3372c; }
-  #status.ok { color: var(--accent); }
-  .drop {
-    border: 1.5px dashed var(--line); border-radius: 10px; padding: 24px;
-    text-align: center; font-size: 13px; color: #5c6070; margin-bottom: 16px;
-    background: white;
-  }
-  .drop.drag { border-color: var(--accent); background: #f0f5f3; }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Oftly | HTML to OFT Converter</title>
+<link rel="icon" type="image/svg+xml" href="oftly.svg" />
+<link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="mail" viewBox="0 0 24 24">
+    <rect x="2" y="4" width="20" height="16" rx="3"/>
+    <path d="m3 6 8 6a2 2 0 0 0 2 0l8-6"/>
+  </symbol>
+  <symbol id="download" viewBox="0 0 24 24">
+    <path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/>
+  </symbol>
+</svg>
+<header>
+  <div class="brand">
+    <img src="oftly.svg" width="36" height="36" alt="" />
+    <span aria-label="Oftly">oftly<span aria-hidden="true">.</span></span>
+  </div>
+  <span class="local">Running locally</span>
+</header>
 <main>
-  <h1>HTML → OFT Converter</h1>
-  <p class="sub">Turn an HTML newsletter into a real Outlook template (.oft) — runs entirely on this machine.</p>
+  <h1>HTML <svg viewBox="0 0 36 36" aria-label="to" role="img"><path d="M3 18h29M20 6l12 12-12 12"/></svg> Outlook</h1>
+  <p class="sub">Save your HTML newsletter as an Outlook template (.oft).</p>
 
-  <div class="tabs">
-    <div class="tab active" data-tab="upload">Upload a file</div>
-    <div class="tab" data-tab="paste">Paste HTML</div>
-  </div>
-
-  <div class="panel active" id="panel-upload">
-    <div class="drop" id="drop">Drag an .html file here, or click to choose one</div>
-    <input type="file" id="fileInput" accept=".html,.htm" style="display:none" />
-    <div class="field">
-      <label for="subjectFile">Subject (optional)</label>
-      <input type="text" id="subjectFile" placeholder="Newsletter subject line" />
+  <section aria-label="Template converter">
+    <div class="tabs">
+      <button class="tab active" data-tab="upload" aria-controls="panel-upload">
+        <svg class="icon" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>
+        Upload file
+      </button>
+      <button class="tab" data-tab="paste" aria-controls="panel-paste">
+        <svg class="icon" aria-hidden="true"><path d="m6 7-5 5 5 5m12-10 5 5-5 5m-4-13-4 16"/></svg>
+        Paste HTML
+      </button>
     </div>
-    <button id="convertFileBtn" disabled>Convert to .oft</button>
-  </div>
 
-  <div class="panel" id="panel-paste">
-    <div class="field">
+    <div class="panel active" id="panel-upload">
+      <button class="drop" id="drop">
+        <span>Drag and drop your HTML file or <strong>browse files</strong></span>
+        <small>Supports .html and .htm</small>
+      </button>
+      <input type="file" id="fileInput" accept=".html,.htm" hidden />
+      <div class="field">
+        <label for="subjectFile">Subject <span>(optional)</span></label>
+        <svg class="icon" aria-hidden="true"><use href="#mail"/></svg>
+        <input type="text" id="subjectFile" placeholder="Newsletter subject line" />
+      </div>
+      <button class="convert" id="convertFileBtn" disabled>
+        <svg class="icon" aria-hidden="true"><use href="#download"/></svg>Convert to .oft
+      </button>
+    </div>
+
+    <div class="panel" id="panel-paste">
       <label for="htmlText">Paste your HTML</label>
       <textarea id="htmlText" placeholder="<html>...</html>"></textarea>
+      <div class="field">
+        <label for="subjectText">Subject <span>(optional)</span></label>
+        <svg class="icon" aria-hidden="true"><use href="#mail"/></svg>
+        <input type="text" id="subjectText" placeholder="Newsletter subject line" />
+      </div>
+      <button class="convert" id="convertTextBtn">
+        <svg class="icon" aria-hidden="true"><use href="#download"/></svg>Convert to .oft
+      </button>
     </div>
-    <div class="field">
-      <label for="subjectText">Subject (optional)</label>
-      <input type="text" id="subjectText" placeholder="Newsletter subject line" />
-    </div>
-    <button id="convertTextBtn">Convert to .oft</button>
-  </div>
-
-  <div id="status"></div>
+    <div id="status" role="status"></div>
+  </section>
+  <p class="note">
+    <svg class="icon" aria-hidden="true"><path d="M12 2 3.5 5.5V11q0 7 8.5 11 8.5-4 8.5-11V5.5Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+    Files are converted locally on your machine.
+  </p>
 </main>
 
 <script>
@@ -143,7 +130,7 @@
 
   document.getElementById("convertFileBtn").addEventListener("click", async () => {
     if (!chosenFile) return;
-    setStatus("Converting…");
+    setStatus("Converting HTML");
     const formData = new FormData();
     formData.append("htmlFile", chosenFile);
     formData.append("subject", document.getElementById("subjectFile").value);
@@ -152,7 +139,7 @@
       if (!res.ok) throw new Error(await res.text());
       const blob = await res.blob();
       downloadBlob(blob, chosenFile.name.replace(/\.html?$/i, "") + ".oft");
-      setStatus("Done — check your downloads folder.", "ok");
+      setStatus("Your .oft file is ready. Check your downloads.", "ok");
     } catch (err) {
       setStatus("Conversion failed: " + err.message, "error");
     }
@@ -161,7 +148,7 @@
   document.getElementById("convertTextBtn").addEventListener("click", async () => {
     const html = document.getElementById("htmlText").value;
     if (!html.trim()) { setStatus("Paste some HTML first.", "error"); return; }
-    setStatus("Converting…");
+    setStatus("Converting HTML");
     try {
       const res = await fetch("/convert-text", {
         method: "POST",
@@ -171,7 +158,7 @@
       if (!res.ok) throw new Error(await res.text());
       const blob = await res.blob();
       downloadBlob(blob, "template.oft");
-      setStatus("Done — check your downloads folder.", "ok");
+      setStatus("Your .oft file is ready. Check your downloads.", "ok");
     } catch (err) {
       setStatus("Conversion failed: " + err.message, "error");
     }
